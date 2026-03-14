@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IELTS Writing — Quick Band Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy:#0d1b2a; --navy2:#1a2d42; --steel:#2a3f55;
+    --gold:#c9a84c; --goldl:#e8c97a; --white:#f5f0e8; --muted:#8a9ab0;
+    --yes:#1b5e20; --yesh:#145219; --no:#b71c1c; --noh:#8b1515;
+    --b9:#1a6b3a;--b8:#2e7d32;--b7:#558b2f;--b6:#c67c00;
+    --b5:#e65100;--b4:#bf360c;--b3:#880e4f;--b2:#4a148c;--b1:#1a237e;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  html,body{height:100vh;overflow:hidden;}
+  body{background:var(--navy);font-family:'IBM Plex Sans',sans-serif;color:var(--white);display:flex;flex-direction:column;}
+
+  /* ── HEADER ── */
+  header{flex-shrink:0;background:linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);border-bottom:2px solid var(--gold);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;}
+  h1{font-family:'Playfair Display',serif;font-size:1.1rem;font-weight:900;color:var(--goldl);}
+  .sub{font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--muted);letter-spacing:.08em;text-transform:uppercase;margin-top:2px;}
+  .hdr-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+
+  /* ── TASK TABS ── */
+  .tabs{display:flex;}
+  .tab{padding:5px 18px;border:1.5px solid var(--gold);background:transparent;color:var(--muted);font-family:'IBM Plex Sans',sans-serif;font-size:.73rem;font-weight:600;letter-spacing:.05em;text-transform:uppercase;cursor:pointer;transition:all .15s;}
+  .tab:first-child{border-radius:4px 0 0 4px;border-right:none;}
+  .tab:last-child{border-radius:0 4px 4px 0;}
+  .tab.on{background:var(--gold);color:var(--navy);}
+  .tab:hover:not(.on){background:var(--steel);color:var(--white);}
+  .gbtn{padding:5px 11px;border:1px solid rgba(255,255,255,.2);background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:.07em;text-transform:uppercase;border-radius:4px;cursor:pointer;transition:all .15s;}
+  .gbtn:hover{border-color:var(--gold);color:var(--gold);}
+  .kbhint{font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--steel);letter-spacing:.05em;display:flex;align-items:center;gap:4px;}
+  .kbhint kbd{background:var(--steel);border-radius:3px;padding:1px 5px;color:var(--muted);font-size:.52rem;}
+
+  /* ── GRID ── */
+  .grid{flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:6px;padding:6px;min-height:0;overflow:hidden;}
+
+  /* ── CARD ── */
+  .card{background:var(--navy2);border:1px solid var(--steel);border-radius:7px;display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s,box-shadow .2s;}
+  .card.cur{border-color:var(--gold);box-shadow:0 0 0 1px rgba(201,168,76,.18);}
+  .card.done{border-color:rgba(201,168,76,.3);}
+  .card.idle{opacity:.8;}
+
+  .card-hd{display:flex;align-items:center;justify-content:space-between;padding:6px 11px 5px;border-bottom:1px solid var(--steel);flex-shrink:0;}
+  .cname{font-family:'IBM Plex Mono',monospace;font-size:.59rem;letter-spacing:.1em;text-transform:uppercase;color:var(--gold);}
+  .qnum{font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--muted);}
+
+  /* ── QUESTION BODY ── */
+  .card-q{flex:1;display:flex;flex-direction:column;padding:9px 12px 10px;min-height:0;}
+  .trail{font-family:'IBM Plex Mono',monospace;font-size:.52rem;color:var(--steel);letter-spacing:.04em;min-height:13px;margin-bottom:4px;}
+  .trail .ya{color:rgba(46,125,50,.7);}
+  .trail .na{color:rgba(183,28,28,.6);}
+  .qtext{flex:1;font-size:.84rem;line-height:1.55;color:var(--white);display:flex;align-items:center;}
+  .ynrow{display:flex;gap:6px;flex-shrink:0;margin-top:9px;}
+
+  .by,.bn{flex:1;padding:9px 0;border:none;border-radius:5px;font-family:'IBM Plex Sans',sans-serif;font-size:.86rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;cursor:pointer;transition:background .12s;display:flex;align-items:center;justify-content:center;gap:6px;}
+  .by{background:var(--yes);color:#fff;}
+  .by:hover{background:var(--yesh);}
+  .bn{background:var(--no);color:#fff;}
+  .bn:hover{background:var(--noh);}
+  .cur .by,.cur .bn{font-size:.9rem;}
+  kbd.k{background:rgba(255,255,255,.15);border-radius:3px;padding:1px 4px;font-family:'IBM Plex Mono',monospace;font-size:.6rem;font-weight:400;letter-spacing:.05em;color:rgba(255,255,255,.7);}
+
+  /* ── RESOLVED BODY ── */
+  .card-res{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 12px;text-align:center;position:relative;}
+  .rband{font-family:'Playfair Display',serif;font-size:3.8rem;font-weight:900;line-height:1;transition:color .3s;}
+  .rlbl{font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);margin-top:3px;}
+  .rpath{font-family:'IBM Plex Mono',monospace;font-size:.5rem;letter-spacing:.04em;line-height:1.8;margin-top:6px;}
+  .rpath .ans-y{color:rgba(46,125,50,.8);}
+  .rpath .ans-n{color:rgba(183,28,28,.7);}
+  .rpath .note{color:rgba(255,204,128,.6);display:block;margin-top:3px;font-size:.48rem;}
+  .rreset{position:absolute;bottom:7px;right:9px;padding:3px 8px;border:1px solid var(--steel);background:transparent;color:var(--muted);font-family:'IBM Plex Mono',monospace;font-size:.52rem;letter-spacing:.07em;text-transform:uppercase;border-radius:3px;cursor:pointer;transition:all .15s;}
+  .rreset:hover{border-color:var(--gold);color:var(--gold);}
+
+  /* ── SCORE BAR ── */
+  .sbar{flex-shrink:0;background:var(--navy2);border-top:2px solid var(--steel);padding:7px 14px;display:flex;align-items:center;gap:10px;}
+  .sblk{display:flex;align-items:center;gap:7px;}
+  .slbl{font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);line-height:1.5;}
+  .slbl small{display:block;font-size:.48rem;color:var(--steel);margin-top:1px;}
+  .spills{display:flex;gap:4px;}
+  .sp{font-family:'IBM Plex Mono',monospace;font-size:.57rem;background:var(--steel);border-radius:3px;padding:2px 5px;color:var(--muted);transition:all .2s;}
+  .sp.f{background:rgba(201,168,76,.18);color:var(--goldl);}
+  .sband{font-family:'Playfair Display',serif;font-size:1.9rem;font-weight:900;color:var(--steel);line-height:1;min-width:30px;transition:color .3s;}
+  .sband.v{color:var(--gold);}
+  .sdiv{width:1px;height:34px;background:var(--steel);flex-shrink:0;}
+  .inc{display:flex;align-items:center;gap:4px;}
+  .inc-l{font-family:'IBM Plex Mono',monospace;font-size:.52rem;color:var(--muted);}
+  .sw{position:relative;width:28px;height:15px;cursor:pointer;display:inline-block;}
+  .sw input{opacity:0;width:0;height:0;}
+  .sl{position:absolute;inset:0;background:var(--steel);border-radius:15px;transition:.2s;}
+  .sl::before{content:'';position:absolute;width:10px;height:10px;left:2px;top:2.5px;background:var(--muted);border-radius:50%;transition:.2s;}
+  input:checked+.sl{background:var(--gold);}
+  input:checked+.sl::before{transform:translateX(13px);background:var(--navy);}
+  .fblk{display:flex;align-items:center;gap:10px;margin-left:auto;}
+  .fnum{font-family:'Playfair Display',serif;font-size:2.7rem;font-weight:900;color:var(--steel);line-height:1;transition:color .3s;}
+  .fnum.v{color:var(--goldl);}
+  .fdesc{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--muted);line-height:1.65;}
+  .fdesc strong{color:var(--white);display:block;font-size:.64rem;margin-bottom:2px;}
+
+  @media(max-width:680px){
+    html,body{height:auto;overflow:auto;}
+    .grid{grid-template-columns:1fr;grid-template-rows:repeat(4,auto);height:auto;overflow:visible;}
+    .card{min-height:200px;}
+    .sbar{flex-wrap:wrap;}
+    .kbhint{display:none;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>IELTS Writing — Quick Band Finder</h1>
+    <p class="sub">Answer Yes / No questions per criterion · Band score calculated automatically</p>
+  </div>
+  <div class="hdr-r">
+    <div class="kbhint"><kbd>Y</kbd>Yes &nbsp;<kbd>N</kbd>No &nbsp;<kbd>1</kbd><kbd>2</kbd>Task</div>
+    <div class="tabs">
+      <button class="tab on" id="tab1" onclick="switchTask(1,this)">Task 1</button>
+      <button class="tab" id="tab2" onclick="switchTask(2,this)">Task 2</button>
+    </div>
+    <button class="gbtn" onclick="resetCurTask()">↺ Task</button>
+    <button class="gbtn" onclick="resetAll()">↺ All</button>
+  </div>
+</header>
+
+<div class="grid" id="grid"></div>
+
+<div class="sbar">
+  <div class="sblk">
+    <div class="slbl">Task 1 <small>⅓ weight</small></div>
+    <div class="spills" id="sp1"></div>
+    <div class="sband" id="sb1">—</div>
+  </div>
+  <div class="inc">
+    <label class="sw"><input type="checkbox" id="inc1" checked onchange="recalc()"><span class="sl"></span></label>
+    <span class="inc-l">inc</span>
+  </div>
+  <div class="sdiv"></div>
+  <div class="sblk">
+    <div class="slbl">Task 2 <small>⅔ weight</small></div>
+    <div class="spills" id="sp2"></div>
+    <div class="sband" id="sb2">—</div>
+  </div>
+  <div class="inc">
+    <label class="sw"><input type="checkbox" id="inc2" checked onchange="recalc()"><span class="sl"></span></label>
+    <span class="inc-l">inc</span>
+  </div>
+  <div class="sdiv"></div>
+  <div class="fblk">
+    <div class="fnum" id="fnum">—</div>
+    <div class="fdesc">
+      <strong id="fttl">Overall Writing Band</strong>
+      <span id="fform">Formula: (T1×1 + T2×2) ÷ 3</span>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+//  QUESTION TREES
+//  Node: { q, yes, no }  |  Leaf: integer (band)
+// ═══════════════════════════════════════
+
+const TA1 = {
+  q: "Are ALL key features selected, accurately covered & supported — with a clear overview of main trends / differences?",
+  yes: {
+    q: "Is coverage near-complete with only extremely rare lapses or omissions?",
+    yes: 9, no: 8
+  },
+  no: {
+    q: "Is there a clear overview with most main features covered and clearly highlighted — even if they could be extended more fully?",
+    yes: 7,
+    no: {
+      q: "Are main features generally covered with a relevant overview at least attempted — even with some irrelevant or missing detail?",
+      yes: 6,
+      no: {
+        q: "Does the response address the task at least partially — even if mechanical, incomplete or mainly focused on detail?",
+        yes: 5,
+        no: {
+          q: "Is there any recognisable attempt to address the task at all?",
+          yes: 4, no: 3
+        }
+      }
+    }
+  }
+};
+
+const TA2 = {
+  q: "Are ALL main parts fully addressed — with a clear, fully developed position and well-extended, well-supported ideas?",
+  yes: {
+    q: "Is the argument explored in depth with only extremely rare lapses?",
+    yes: 9, no: 8
+  },
+  no: {
+    q: "Are main parts addressed with a clear developed position — even if ideas over-generalise or lack precision in support?",
+    yes: 7,
+    no: {
+      q: "Are the main parts generally covered with a relevant position — even if the conclusion is unclear or some ideas are insufficiently developed?",
+      yes: 6,
+      no: {
+        q: "Is a position at least expressed — even if development is unclear and ideas are limited or insufficiently developed?",
+        yes: 5,
+        no: {
+          q: "Is there any meaningful attempt — even minimal or tangential?",
+          yes: 4, no: 3
+        }
+      }
+    }
+  }
+};
+
+const CC = {
+  q: "Is cohesion well-managed with only occasional lapses — is the message easy to follow with appropriate paragraphing?",
+  yes: {
+    q: "Is cohesion completely natural — never draws attention — with skilfully managed paragraphing?",
+    yes: 9, no: 8
+  },
+  no: {
+    q: "Is there logical progression with a range of cohesive devices — even if used with some inaccuracy, overuse or underuse?",
+    yes: 7,
+    no: {
+      q: "Is there generally coherent arrangement with a clear overall progression?",
+      yes: 6,
+      no: {
+        q: "Is there at least some underlying sense of organisation — even if not wholly logical?",
+        yes: 5,
+        no: {
+          q: "Are ideas at least discernible — even without clear cohesion or progression?",
+          yes: 4, no: 3
+        }
+      }
+    }
+  }
+};
+
+const LR = {
+  q: "Is vocabulary wide, precise and used with sophisticated, natural control?",
+  yes: {
+    q: "Are spelling / word-formation errors virtually absent — extremely rare?",
+    yes: 9, no: 8
+  },
+  no: {
+    q: "Is vocabulary sufficient for flexibility and precision, with some less-common or idiomatic items used?",
+    yes: 7,
+    no: {
+      q: "Is vocabulary generally adequate — meaning clear despite a somewhat restricted range or lack of precision?",
+      yes: 6,
+      no: {
+        q: "Is vocabulary minimally adequate — simple range with frequent lapses in word choice or appropriacy?",
+        yes: 5,
+        no: {
+          q: "Is there vocabulary beyond isolated words or memorised / copied phrases?",
+          yes: 4, no: 3
+        }
+      }
+    }
+  }
+};
+
+const GRA = {
+  q: "Is there a wide range of structures used with full flexibility and control throughout?",
+  yes: {
+    q: "Are grammar / punctuation errors extremely rare — minimal impact on communication?",
+    yes: 9, no: 8
+  },
+  no: {
+    q: "Is there a variety of complex structures with generally well-controlled grammar — error-free sentences frequent?",
+    yes: 7,
+    no: {
+      q: "Is there a mix of simple and complex sentences — even if complex ones are less accurate than simple ones?",
+      yes: 6,
+      no: {
+        q: "Is the range limited but are complex sentences at least attempted?",
+        yes: 5,
+        no: {
+          q: "Is there any grammatical control beyond simple sentences or memorised phrases?",
+          yes: 4, no: 3
+        }
+      }
+    }
+  }
+};
+
+// ═══════════════════════════════════════
+//  META
+// ═══════════════════════════════════════
+
+const CRITS   = ['TA','CC','LR','GRA'];
+const CNUM    = {TA:'①',CC:'②',LR:'③',GRA:'④'};
+const CLABEL  = {
+  TA: {1:'① Task Achievement', 2:'① Task Response'},
+  CC: '② Coherence & Cohesion',
+  LR: '③ Lexical Resource',
+  GRA:'④ Grammatical Range & Accuracy'
+};
+const BDESC   = {9:'Expert',8:'Very Good',7:'Good',6:'Competent',5:'Modest',4:'Limited',3:'Ext. Limited',2:'Intermittent',1:'Non-writer'};
+const BCOL    = {9:'#1a6b3a',8:'#2e7d32',7:'#558b2f',6:'#c67c00',5:'#e65100',4:'#bf360c',3:'#880e4f',2:'#4a148c',1:'#1a237e'};
+
+function root(task, crit){
+  if(crit==='TA') return task===1?TA1:TA2;
+  if(crit==='CC') return CC;
+  if(crit==='LR') return LR;
+  return GRA;
+}
+function getLabel(task, crit){
+  const l=CLABEL[crit]; return typeof l==='string'?l:l[task];
+}
+
+// ═══════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════
+
+function fresh(task,crit){return {node:root(task,crit),path:[],band:null};}
+
+const S={
+  task:1,
+  c:{1:{TA:null,CC:null,LR:null,GRA:null},2:{TA:null,CC:null,LR:null,GRA:null}},
+  inc:{1:true,2:true}
+};
+
+function initState(){
+  for(const t of[1,2]) for(const c of CRITS) S.c[t][c]=fresh(t,c);
+}
+
+// ═══════════════════════════════════════
+//  ACTIONS
+// ═══════════════════════════════════════
+
+function answer(task,crit,yes){
+  const s=S.c[task][crit];
+  if(s.band!==null||!s.node) return;
+  s.path.push(yes?'YES':'NO');
+  const nx=yes?s.node.yes:s.node.no;
+  if(typeof nx==='number'){s.band=nx;s.node=null;}
+  else{s.node=nx;}
+  render();recalc();
+}
+
+function resetCrit(task,crit){S.c[task][crit]=fresh(task,crit);render();recalc();}
+function resetCurTask(){resetTask(S.task);}
+function resetAll(){resetTask(1);resetTask(2);}
+function resetTask(task){for(const c of CRITS)S.c[task][c]=fresh(task,c);render();recalc();}
+function switchTask(n,btn){
+  S.task=n;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('on'));
+  btn.classList.add('on');
+  render();
+}
+
+// First unresolved criterion for keyboard shortcuts
+function activeCrit(){return CRITS.find(c=>S.c[S.task][c].band===null)||null;}
+
+// ═══════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════
+
+function renderPath(path){
+  return path.map(a=>`<span class="${a==='YES'?'ans-y':'ans-n'}">${a}</span>`).join(' → ')+(path.length?'  →':'');
+}
+
+function renderCards(){
+  const t=S.task;
+  const cur=activeCrit();
+  let h='';
+
+  for(const crit of CRITS){
+    const s=S.c[t][crit];
+    const isDone=s.band!==null;
+    const isCur=crit===cur&&!isDone;
+    const cls=isDone?'done':(isCur?'cur':'idle');
+
+    if(isDone){
+      const col=BCOL[s.band]||'#fff';
+      const lowNote=s.band<=3?`<span class="note">Note: ≤20 words → Band 1 · barely any language → Band 2</span>`:'';
+      h+=`<div class="card ${cls}">
+        <div class="card-hd">
+          <span class="cname">${getLabel(t,crit)}</span>
+          <span class="qnum" style="color:var(--goldl)">✓ Done</span>
+        </div>
+        <div class="card-res">
+          <div class="rband" style="color:${col}">${s.band}</div>
+          <div class="rlbl">${BDESC[s.band]||''}</div>
+          <div class="rpath">${renderPath(s.path)}${lowNote}</div>
+          <button class="rreset" onclick="resetCrit(${t},'${crit}')">↺ Reset</button>
+        </div>
+      </div>`;
+    } else {
+      const qStr=s.node?s.node.q:'—';
+      const kbShow=isCur;
+      h+=`<div class="card ${cls}">
+        <div class="card-hd">
+          <span class="cname">${getLabel(t,crit)}</span>
+          <span class="qnum">Q${s.path.length+1}</span>
+        </div>
+        <div class="card-q">
+          <div class="trail">${renderPath(s.path)}</div>
+          <div class="qtext">${qStr}</div>
+          <div class="ynrow">
+            <button class="by" onclick="answer(${t},'${crit}',true)">✓ Yes ${kbShow?'<kbd class="k">Y</kbd>':''}</button>
+            <button class="bn" onclick="answer(${t},'${crit}',false)">✗ No ${kbShow?'<kbd class="k">N</kbd>':''}</button>
+          </div>
+        </div>
+      </div>`;
+    }
+  }
+  document.getElementById('grid').innerHTML=h;
+}
+
+// ═══════════════════════════════════════
+//  SCORE CALC
+// ═══════════════════════════════════════
+
+function rh(n){return Math.round(n*2)/2;}
+
+function taskBand(task){
+  const v=CRITS.map(c=>S.c[task][c].band);
+  if(v.some(x=>x===null)) return null;
+  return rh(v.reduce((a,b)=>a+b,0)/4);
+}
+
+function recalc(){
+  const s1=taskBand(1),s2=taskBand(2);
+  const inc1=document.getElementById('inc1').checked;
+  const inc2=document.getElementById('inc2').checked;
+
+  // Criterion pills
+  for(const t of[1,2]){
+    document.getElementById(`sp${t}`).innerHTML=CRITS.map(c=>{
+      const b=S.c[t][c].band;
+      return `<span class="sp ${b!==null?'f':''}">${CNUM[c]}${b!==null?' '+b:''}</span>`;
+    }).join('');
+  }
+
+  // Task band numbers
+  for(const[t,s]of[[1,s1],[2,s2]]){
+    const el=document.getElementById(`sb${t}`);
+    el.textContent=s!==null?s:'—';
+    el.classList.toggle('v',s!==null);
+  }
+
+  // Final overall band
+  const h1=inc1&&s1!==null, h2=inc2&&s2!==null;
+  let final=null, form='', ttl='Overall Writing Band';
+
+  if(h1&&h2){
+    final=rh((s1+s2*2)/3);
+    form=`(${s1}×1 + ${s2}×2) ÷ 3 = ${((s1+s2*2)/3).toFixed(2)} → ${final}`;
+    ttl=BDESC[Math.round(final)]||ttl;
+  } else if(h1){
+    final=s1; form='Task 1 only (toggle Task 2 when ready)';
+    ttl=BDESC[Math.round(s1)]||ttl;
+  } else if(h2){
+    final=s2; form='Task 2 only (toggle Task 1 when ready)';
+    ttl=BDESC[Math.round(s2)]||ttl;
+  } else {
+    form='Complete all 4 criteria per included task';
+  }
+
+  const fe=document.getElementById('fnum');
+  document.getElementById('fttl').textContent=ttl;
+  document.getElementById('fform').textContent=form;
+  fe.textContent=final!==null?final:'—';
+  fe.className=final!==null?'fnum v':'fnum';
+  fe.style.color=final!==null?(BCOL[Math.min(9,Math.max(2,Math.round(final)))]||''):'';
+}
+
+function render(){renderCards();}
+
+// ═══════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ═══════════════════════════════════════
+
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT') return;
+  const k=e.key.toLowerCase();
+  const cur=activeCrit();
+  if(k==='y'&&cur){answer(S.task,cur,true);}
+  if(k==='n'&&cur){answer(S.task,cur,false);}
+  if(k==='1'){switchTask(1,document.getElementById('tab1'));}
+  if(k==='2'){switchTask(2,document.getElementById('tab2'));}
+});
+
+// ═══════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════
+
+initState();
+render();
+recalc();
+</script>
+</body>
+</html>
